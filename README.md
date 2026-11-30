@@ -16,7 +16,7 @@ Millions of people in India now own a smartphone but struggle to use it safely:
 | Feature | What it does for the user |
 |---|---|
 | **Floating Saathi Orb** | A small button over every app. Tap it, speak, and Saathi answers in your language. No wake word and no always-listening microphone. |
-| **Scam & Link Shield** | Checks messages, notifications and on-screen content for phishing links, fake KYC threats, "enter PIN to receive money" tricks and remote-access traps, and shows a full-screen spoken warning. It never says "this is safe"; it says no warning signs were found and to stay careful. |
+| **Scam & Link Shield** | Checks messages, notifications and on-screen content for phishing links, fake KYC threats, "enter PIN to receive money" tricks and remote-access traps, and shows a spoken warning banner with a "Go Back to Safety" button. It warns the user; it does not lock the screen. It never says "this is safe"; it says no warning signs were found and to stay careful. |
 | **Sensitive-screen guard** | Does not read password fields, UPI PIN screens or OTP boxes. Personal details such as OTPs, Aadhaar, card numbers and phone numbers are removed on the device before any cloud request. |
 | **Guide Me (Spotlight)** | Dims the screen around the right button and walks the user through a task step by step. |
 | **Do It For Me, with a hard safety stop** | Can perform low-risk steps for the user, but a code-level denylist means it **never enters a UPI PIN and never taps a final Pay / Confirm / Send Money button**. It hands control back to the user. |
@@ -59,8 +59,8 @@ Brain     → Gemini (your key) → Sarvam → structured JSON decision
 Voice out → Sarvam Bulbul v3 → Gemini TTS → Android TextToSpeech          (first available)
 ```
 
-- **Screen awareness:** an Android Accessibility Service watches window changes (debounced) and draws the orb as an accessibility overlay, so no separate overlay permission is needed.
-- **Safety layers:** `RedactionEngine` cleans text before cloud calls, `ScamShieldEngine` scores risk, and `SafetyDenylistGuard` blocks payment and PIN actions in code, regardless of what the AI model suggests.
+- **Screen awareness:** an Android Accessibility Service watches window changes (debounced), reads visible text from other apps (skipping password and PIN screens), and checks it against on-device scam rules. The scam banner that appears over other apps needs Android's "Display over other apps" permission. Message notifications are checked too once Notification Access is granted.
+- **Safety layers:** `RedactionEngine` cleans text before cloud calls, `ScamShieldEngine` scores risk with keyword and pattern rules (not an AI model), and `SafetyDenylistGuard` blocks payment and PIN actions in code, regardless of what the AI model suggests.
 - **Fallbacks:** if one speech or AI provider fails, the next one is tried, ending with on-device Android speech.
 
 **Built with:** Kotlin, Jetpack Compose, Android Accessibility APIs, CameraX, Retrofit/OkHttp/Moshi, Gemini API, Sarvam AI.
