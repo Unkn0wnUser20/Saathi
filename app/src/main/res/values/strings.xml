@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Saathi</string>
+    <string name="accessibility_service_label">Saathi Screen Co-Pilot &amp; Scam Shield</string>
+    <string name="accessibility_service_description">Saathi helps elderly, low-vision, and regional-language users by reading screen layouts to block UPI/SMS scams in real time, guiding step by step with a visual spotlight, and speaking answers in your native Indian language. Saathi never reads or records passwords, PINs, or OTP fields.</string>
+    <string name="notification_listener_label">Saathi Message &amp; Link Shield</string>
+    <string name="tagline">Your patient everyday companion for India</string>
+    <string name="orb_tap_to_speak">Tap Orb to speak</string>
+    <string name="orb_stop">Stop</string>
+</resources>
