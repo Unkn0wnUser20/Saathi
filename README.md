@@ -1,85 +1,114 @@
-# SAATHI (साथी) — Voice-First, Screen-Aware Everyday AI Co-Pilot for India
+# SAATHI (साथी): a voice-first AI companion for everyday smartphone use in India
 
-**Saathi** ("companion" in Hindi) is an installable Android APK (`com.aistudio.saathi.rxkvmp`) built with Kotlin, Jetpack Compose, and Android Accessibility APIs. It sits patiently beside elderly adults, blind and low-vision people, first-time smartphone users, and regional-language speakers across India:
+> **Saathi** means "companion" in Hindi. It is an Android app that sits beside people who find smartphones hard to use, and protects them from scams while helping them in their own language.
 
-1. **Real-Time Screen Awareness (`SaathiAccessibilityService`)**: Watches live window events (debounced to ~400ms, 1–2% battery/hr, paused when screen is off) and draws the floating **Saathi Orb** via `TYPE_ACCESSIBILITY_OVERLAY` (no separate overlay permission required).
-2. **Sensitive-Screen Guard & On-Device Redaction (`RedactionEngine`)**: Never reads or stores password fields (`isPassword`), UPI PIN entry screens, OTP boxes, or keyboard keystrokes. Shows the *"Saathi is not looking here, for your safety"* chip on PIN screens and strips OTPs, Aadhaar numbers, card numbers, CVVs, and phone numbers on-device before any cloud call.
-3. **Automatic Scam & Link Shield (`ScamShieldEngine` + `SaathiNotificationListener`)**: Intercepts phishing links, fake *"KYC expires today"* threats, *"Enter UPI PIN to receive money"* collect scams, lottery messages, and AnyDesk remote-access traps with an immediate full-screen red spoken warning. Never says *"this is safe"*—says *"I found no warning signs; still be careful."*
-4. **Dual Voice Input (`Wispr Flow` + `Sarvam AI Saaras v3`) & Voice Output (`Sarvam AI Bulbul v3`)**:
-   - **User Voice Input (STT)**: Routes commands and message dictation through **Wispr Flow Voice Interface API** (auto-edits filler words, fixes punctuation, uses local trusted contact names dictionary) and uses **Sarvam AI Saaras v3 (`saaras:v3`)** for code-mixed Hinglish and verbatim shopkeeper/caller quotes (*"Saathi, listen to this shopkeeper"*), with automatic fallback to **Gemini Audio** and **Android SpeechRecognizer**.
-   - **App Voice Output (TTS)**: Uses **Sarvam AI Bulbul v3 (`bulbul:v3`)** with an age-adapted slower default pace (`0.85x` for 60+) and a deterministic SHA-256 disk speech cache (`cache/tts/`), falling back to **Gemini TTS** and **Android TextToSpeech**.
-   - **Side-by-Side Voice Test Screen**: Benchmarks Wispr Flow and Sarvam AI Saaras v3 on the same utterance with a one-tap *"Use this one for this language"* button saved in `memory/profile.json`.
-5. **Real-Time Spotlight (`Guide Me`) & Automated (`Do It For Me`) with Hard Safety Denylist**: Dims the screen around the target element with touch-consuming panels in strict mode, blocks wrong taps, and enforces a code-level `SafetyDenylistGuard` that **never** enters a UPI PIN or taps a final Pay/Confirm/Send Money button—always handing control back to the user with a Spotlight.
-6. **Voice-Driven Document Finder, PDF Renderer & Camera Scanner**: Finds doctor prescriptions and bills, renders PDFs natively via Android's `PdfRenderer`, explains medicines and timings in plain spoken language (*"Please confirm with your doctor or pharmacist"*), creates one-tap medicine reminders, reads Indian currency notes (₹500/₹200) aloud, and shares summaries with family (*"Son: Rahul Sharma"*) only after spoken confirmation.
+## The problem
 
----
+Millions of people in India now own a smartphone but struggle to use it safely:
 
-## 1. Configuring API Keys (Wispr Flow, Sarvam AI & Gemini)
+- An elderly person gets *"Your account will be blocked in one hour, click here"* and is too afraid to tap anything, or taps and loses money.
+- Someone is told to *"enter your UPI PIN to receive money"* and pays a stranger instead.
+- A first-time smartphone user, or someone with limited English or low vision, cannot read the screen well enough to book, pay, or find a document.
+- Existing assistants run single commands. They do not see the screen, do not follow Hinglish or regional speech, and do not guide step by step.
 
-- **Gemini Brain (`gemini-3.8-flash`)**: Powered automatically by **Firebase AI Logic** and **Firebase App Check**—**no `GEMINI_API_KEY` is needed**.
-- **Wispr Flow & Sarvam AI Keys**:
-  - In **Google AI Studio**: Open the **Secrets panel** in the AI Studio UI and set:
-    - `WISPR_API_KEY` (from [https://api-docs.wisprflow.ai](https://api-docs.wisprflow.ai))
-    - `SARVAM_API_KEY` (from [https://dashboard.sarvam.ai](https://dashboard.sarvam.ai))
-  - The Secrets Gradle Plugin automatically injects `.env` / `.env.example` keys into `BuildConfig.WISPR_API_KEY` and `BuildConfig.SARVAM_API_KEY`.
-  - **Production Note**: In production deployments, replace direct client keys with a lightweight backend token proxy (Wispr Flow client-token flow) so no long-lived key ships inside the APK.
+## What Saathi does
 
----
+| Feature | What it does for the user |
+|---|---|
+| **Floating Saathi Orb** | A small button over every app. Tap it, speak, and Saathi answers in your language. No wake word and no always-listening microphone. |
+| **Scam & Link Shield** | Checks messages, notifications and on-screen content for phishing links, fake KYC threats, "enter PIN to receive money" tricks and remote-access traps, and shows a full-screen spoken warning. It never says "this is safe"; it says no warning signs were found and to stay careful. |
+| **Sensitive-screen guard** | Does not read password fields, UPI PIN screens or OTP boxes. Personal details such as OTPs, Aadhaar, card numbers and phone numbers are removed on the device before any cloud request. |
+| **Guide Me (Spotlight)** | Dims the screen around the right button and walks the user through a task step by step. |
+| **Do It For Me, with a hard safety stop** | Can perform low-risk steps for the user, but a code-level denylist means it **never enters a UPI PIN and never taps a final Pay / Confirm / Send Money button**. It hands control back to the user. |
+| **Document explainer** | Finds a document such as a prescription, renders the PDF, and explains it in plain spoken language with a reminder to confirm with a doctor or pharmacist. |
+| **Voice in 11 languages** | English, Hindi, Marathi, Telugu, Punjabi, Bengali, Tamil, Kannada, Gujarati, Malayalam and Odia. |
+| **Privacy by design** | No login, no email. Settings and keys are stored on the phone using AES-GCM encryption backed by the Android Keystore. A privacy ledger records what was sent to the cloud. |
 
-## 2. How to Build and Install the APK
+## Quick Start (for judges and testers)
 
-### Option A: In Google AI Studio (Instant Streaming Emulator & APK Export)
-1. Use the **Streaming Android Emulator** on the right to interact with Saathi immediately.
-2. To install on your physical Android phone, open the **Settings / Export menu** in AI Studio and click **Generate APK** or **Export Project ZIP**.
+**1. Install**
+1. Download `app-debug.apk` from the release link above onto your Android phone.
+2. Tap it to install. If asked, allow "Install unknown apps" for your browser or file manager.
 
-### Option B: Build in Android Studio or Command Line
-1. Extract the project and open it in **Android Studio Ladybug or newer** (JDK 17+).
-2. Let Gradle sync complete, then click **Build > Build Bundle(s) / APK(s) > Build APK(s)**, or run from the terminal:
+**2. Get a free API key (about 1 minute)**
+Saathi uses **your own key**; none is bundled in the app.
+- **Gemini key (recommended):** create one at https://aistudio.google.com/apikey
+- **Sarvam AI key (optional, for Indian-language voice):** create one at https://dashboard.sarvam.ai
+
+At least one key is required on the onboarding screen. The key stays on your phone, encrypted.
+
+**3. Choose your language** and continue.
+
+**4. Turn on the Saathi Accessibility Service**
+1. Tap **Enable Saathi Accessibility Service** in the app.
+2. Open **Settings → Accessibility → Installed apps → Saathi Screen Co-Pilot & Scam Shield** and switch it **ON**.
+
+**If the switch is greyed out ("Restricted setting")**, which is normal for sideloaded apps on Android 13 and later:
+1. Open **Settings → Apps → Saathi**.
+2. Tap the **three dots (⋮)** at the top right.
+3. Choose **Allow restricted settings**.
+4. Go back to Accessibility and switch Saathi **ON**.
+
+**5. Try it:** tap the glowing orb and speak, or open the **Practice Area** inside the app to see the scam warning and the "Do It For Me" safety stop without using real apps.
+
+## How it works
+
+```text
+Voice in  → Sarvam Saaras v3 → Gemini audio → Android SpeechRecognizer   (first available)
+Brain     → Gemini (your key) → Sarvam → structured JSON decision
+Voice out → Sarvam Bulbul v3 → Gemini TTS → Android TextToSpeech          (first available)
+```
+
+- **Screen awareness:** an Android Accessibility Service watches window changes (debounced) and draws the orb as an accessibility overlay, so no separate overlay permission is needed.
+- **Safety layers:** `RedactionEngine` cleans text before cloud calls, `ScamShieldEngine` scores risk, and `SafetyDenylistGuard` blocks payment and PIN actions in code, regardless of what the AI model suggests.
+- **Fallbacks:** if one speech or AI provider fails, the next one is tried, ending with on-device Android speech.
+
+**Built with:** Kotlin, Jetpack Compose, Android Accessibility APIs, CameraX, Retrofit/OkHttp/Moshi, Gemini API, Sarvam AI.
+
+## Building from source
+
+**Option A: GitHub Actions (no setup).** Push to `main`, open the **Actions** tab, open the latest run, and download **saathi-debug-apk** from *Artifacts*.
+
+**Option B: Android Studio**
+1. Install Android Studio (recent version) with JDK 17.
+2. Clone the repo and open it. Let Gradle sync (the project uses Gradle 9.3.1).
+3. The debug build signs with `debug.keystore` in the project root, which is not committed. Create it once from the project root:
    ```bash
-   ./gradlew assembleDebug
+   keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
+     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+     -dname "CN=Android Debug,O=Android,C=US"
    ```
-3. The installable debug APK is generated at:
-   ```text
-   app/build/outputs/apk/debug/app-debug.apk
-   ```
-4. Copy `app-debug.apk` to your Android phone (or run `adb install -r app/build/outputs/apk/debug/app-debug.apk`) and tap to install.
+4. Run **Build → Build APK(s)**. The APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
----
+No `google-services.json` is needed. The Firebase fallback is optional and not configured in this repo.
 
-## 3. Enabling the Saathi Accessibility Service (Including Android 13+ Restricted Settings)
-
-1. Open **Saathi** and pick your language (हिन्दी, मराठी, తెలుగు, ਪੰਜਾਬੀ, বাংলা, English, Tamil, ಕನ್ನಡ, മലയാളം, ગુજરાતી, ଓଡ଼ିଆ) and age.
-2. Tap **"Enable Saathi Accessibility Service"**.
-3. **Android 13 / 14 / 15 Sideloaded APK Note**: If the toggle is greyed out with *"Restricted setting"*:
-   - Tap the **"Android 13+ Allow Restricted Settings"** helper button in Saathi (or open Android **Settings > Apps > Saathi**).
-   - Tap the **three dots (⋮)** in the top-right corner of the App Info screen and select **"Allow restricted settings"**.
-   - Return to **Settings > Accessibility > Installed Apps > Saathi Screen Co-Pilot & Scam Shield** and turn the switch **ON**.
-
----
-
-## 4. Troubleshooting Table
+## Troubleshooting
 
 | Symptom | Cause | Fix |
-| :--- | :--- | :--- |
-| **Accessibility toggle is greyed out ("Restricted setting")** | Android 13+ blocks sideloaded APKs from enabling accessibility until explicitly allowed. | Go to **Settings > Apps > Saathi > Top-right ⋮ menu > Allow restricted settings**, then enable Saathi in Accessibility Settings. |
-| **Service stops after a few hours** | Aggressive OEM battery optimization (Xiaomi/Realme/Vivo/Samsung). | Go to **Settings > Apps > Saathi > Battery** and set to **Unrestricted / Don't Optimize**. |
-| **No sound when Saathi speaks** | Media volume is muted or orb mute toggle is active. | Raise phone media volume or long-press the Saathi Orb and tap **Unmute Voice**. |
-| **Wispr Flow or Sarvam AI returns HTTP 401/429 or offline** | API key not set or no internet connection. | Saathi automatically falls through its 4-stage chain (Wispr Flow → Sarvam Saaras v3 → Gemini Audio → Android On-Device Speech) and logs the fallback in **Voice Test**. |
-| **Banking app blocks overlay or returns empty screen** | Banking apps set `FLAG_SECURE` or block accessibility inspection on PIN screens. | Saathi respects `FLAG_SECURE`, displays *"Saathi is not looking here, for your safety"*, and stays out of the way. |
+|---|---|---|
+| Accessibility switch is greyed out | Android 13+ blocks sideloaded apps | Use **Allow restricted settings** (see Quick Start step 4) |
+| Replies fail or the app says it lost internet access | No internet, or the API key is wrong, expired or out of quota | Check your connection, then re-enter the key in Saathi's settings |
+| Cannot continue past onboarding | No API key entered | Enter a Gemini or Sarvam key |
+| No sound when Saathi speaks | Media volume low or voice muted | Raise media volume, or long-press the orb and tap **Unmute Voice** |
+| Service stops after a few hours | Phone battery optimisation | **Settings → Apps → Saathi → Battery → Unrestricted** |
+| A banking app shows nothing | The bank app protects its screens | Expected. Saathi respects secure screens and stays out of the way |
+| New APK will not install over an old one | Each CI build uses a fresh debug key | Uninstall the old version first |
+
+## Honest limitations
+
+- **Prototype.** This is a hackathon build. Expect rough edges.
+- **Android only for the full experience.** iOS does not allow apps to read other apps' screens or draw system-wide overlays, so cross-app protection is not possible there.
+- **Bring your own key.** Voice and AI quality depend on your key's availability and quota.
+- **Not a guarantee.** Saathi reduces scam risk, but it cannot catch everything. It does not replace caution, your bank, or your doctor.
+- **Planned, not yet active:** Wispr Flow voice input is not enabled in this build.
+
+## Privacy
+
+- No account, login or email.
+- Passwords, UPI PINs, OTP fields and keystrokes are never read or stored.
+- Personal numbers are removed on the device before any request leaves the phone.
+- API keys and settings are encrypted on the device and are never uploaded to this repository.
 
 ---
 
-## 5. Honest Limitations & Cross-Platform (Android vs iOS) Architecture
-
-- **Android (Top Priority — Full System Co-Pilot)**: Supports live cross-app screen reading (`SaathiAccessibilityService`), the system-wide floating orb (`TYPE_ACCESSIBILITY_OVERLAY`), zero-click scam interception across WhatsApp/SMS (`SaathiNotificationListener`), Spotlight `Guide Me`, and `Do It For Me` automation with the hard payment denylist.
-- **iOS / iPhone Compatibility**: Because iOS sandboxes every app and prohibits third-party apps from reading other apps' screens or drawing system-wide touch-blocking overlays, the cross-platform shared engines (Wispr Flow + Sarvam AI Saaras v3/Bulbul v3 voice pipeline, Gemini JSON Brain, on-device `RedactionEngine`, Doctor PDF Explainer, and Spoken Reminders) run identically inside the app, while scam checks on iOS use the Share Sheet / screenshot import flow.
-
----
-
-## 6. Five-Minute Live Demo Script (Read While Screen-Recording Your Phone)
-
-- **0:00 – 0:45 | Onboarding & Native Language Greeting**: Launch Saathi. Tap **हिन्दी** and set Age to **68**. Hear Saathi greet you warmly in a slower, clear Sarvam AI voice. Show that there is zero login, zero email, and a plain-language privacy disclosure.
-- **0:45 – 1:45 | Floating Orb, Hinglish Input & Voice Test (Wispr Flow vs Sarvam AI)**: Tap the floating saffron **Saathi Orb** (or the quick prompt *"Raju ko do sau rupaye bhejo"*). Watch the live waveform and large caption bubble appear. Open **Voice Test** from the home screen to show **Wispr Flow** (auto-edited) and **Sarvam AI Saaras v3** (code-mixed) transcripts and latency side by side, then tap *"Use this one for this language"*.
-- **1:45 – 2:45 | Automatic Scam & Link Shield (Zero User Action)**: Open the **Practice Area** and tap *"1. Fake Bank KYC Urgency Link"* or *"2. Enter UPI PIN to Receive ₹4,500"*. Watch the full-screen red Scam Warning overlay appear immediately with Risk Score `92/100`, spoken explanation in Hindi/English, and large buttons (*"Go back to safety"*, *"Ask my family"*). Test the safe message from Rahul to show Saathi says *"I found no warning signs; still be careful."*
-- **2:45 – 3:45 | Spotlight 'Guide Me' & 'Do It For Me' Hard Payment Stop**: In the **Practice Area**, tap *"Run 'Do It For Me' (Pay ₹200 to Raju Electronics)"*. Watch the pulsing Spotlight step through verifying the payee name and amount, and **hard-stop before the final Pay button**, speaking: *"For your safety, Saathi never taps Pay or enters a PIN. Check the name and amount, then tap Pay yourself."* Toggle the **Simulated UPI PIN Screen** to show the top privacy chip: *"Saathi is not looking here, for your safety."*
-- **3:45 – 5:00 | Doctor PDF Finder, Currency Scanner & Encrypted Memory / Privacy Ledger**: Open **Find & Explain a Document**, select `Apollo_Clinic_Dr_Kulkarni_Prescription.pdf`, view the rendered PDF page, and hear Saathi explain **Amlodipine 5mg** and **Metformin 500mg** in plain Hindi with the doctor confirmation reminder. Tap **1-Tap Medicine Reminders** and **Send to My Son (Rahul)** (showing the spoken confirmation dialog). Finish by opening **My Memory**, **Privacy Ledger**, and **Impact Stats**.
+*Made for people who deserve a patient friend on their phone.*
