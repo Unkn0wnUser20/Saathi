@@ -1,0 +1,6 @@
+{
+  "name": "Saathi",
+  "description": "Voice-first, screen-aware everyday AI co-pilot for India with Sarvam AI and Wispr Flow speech, automatic scam protection, spotlight guidance, and document reader.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

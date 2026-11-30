@@ -1,0 +1,12 @@
+services:
+  saathi-android-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: saathi-companion-app
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    command: gradle assembleDebug --no-daemon
+    environment:
+      - GRADLE_USER_HOME=/workspace/.gradle
